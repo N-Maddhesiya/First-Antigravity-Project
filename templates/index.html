@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <meta name="description" content="A modern, responsive, and beautiful dashboard to search, filter, and browse the latest Google Cloud BigQuery release notes.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Panel -->
+        <aside class="sidebar" id="app-sidebar">
+            <div class="sidebar-header">
+                <div class="logo-area">
+                    <div class="logo-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v12"/><path d="M8 10h8"/><path d="M8 14h8"/></svg>
+                    </div>
+                    <div class="logo-text">
+                        <h1>BigQuery</h1>
+                        <span>Release Explorer</span>
+                    </div>
+                </div>
+                <div class="status-indicator-wrapper">
+                    <span class="status-dot status-online" id="status-dot"></span>
+                    <span class="status-text" id="status-text">Connected</span>
+                </div>
+            </div>
+
+            <!-- Search Area -->
+            <div class="search-box-wrapper">
+                <label for="search-input" class="sr-only">Search release notes</label>
+                <div class="search-input-container">
+                    <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="search-input" placeholder="Search features, fixes..." autocomplete="off">
+                    <button id="search-clear-btn" class="search-clear-btn" aria-label="Clear search" type="button">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Filters -->
+            <div class="sidebar-scrollable-content">
+                <!-- Filter Section: Categories -->
+                <div class="filter-section">
+                    <h2 class="filter-section-title">Update Types</h2>
+                    <div class="filter-badges" id="category-filters-container">
+                        <button class="filter-badge active" data-category="all" id="btn-cat-all">
+                            <span class="badge-dot" style="background-color: var(--color-primary);"></span>
+                            <span class="badge-label">All Updates</span>
+                            <span class="badge-count" id="count-all">-</span>
+                        </button>
+                        <button class="filter-badge" data-category="Feature" id="btn-cat-feature">
+                            <span class="badge-dot" style="background-color: var(--color-feature);"></span>
+                            <span class="badge-label">Features</span>
+                            <span class="badge-count" id="count-feature">-</span>
+                        </button>
+                        <button class="filter-badge" data-category="Change" id="btn-cat-change">
+                            <span class="badge-dot" style="background-color: var(--color-change);"></span>
+                            <span class="badge-label">Changes</span>
+                            <span class="badge-count" id="count-change">-</span>
+                        </button>
+                        <button class="filter-badge" data-category="Announcement" id="btn-cat-announcement">
+                            <span class="badge-dot" style="background-color: var(--color-announcement);"></span>
+                            <span class="badge-label">Announcements</span>
+                            <span class="badge-count" id="count-announcement">-</span>
+                        </button>
+                        <button class="filter-badge" data-category="Issue" id="btn-cat-issue">
+                            <span class="badge-dot" style="background-color: var(--color-issue);"></span>
+                            <span class="badge-label">Issues</span>
+                            <span class="badge-count" id="count-issue">-</span>
+                        </button>
+                        <button class="filter-badge" data-category="Breaking" id="btn-cat-breaking">
+                            <span class="badge-dot" style="background-color: var(--color-breaking);"></span>
+                            <span class="badge-label">Breaking</span>
+                            <span class="badge-count" id="count-breaking">-</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Section: Date Range -->
+                <div class="filter-section">
+                    <h2 class="filter-section-title">Timeframe</h2>
+                    <div class="filter-date-group" id="date-filters-container">
+                        <button class="filter-date-btn active" data-range="all" id="btn-date-all">All Time</button>
+                        <button class="filter-date-btn" data-range="30" id="btn-date-30">Last 30 Days</button>
+                        <button class="filter-date-btn" data-range="90" id="btn-date-90">Last 90 Days</button>
+                        <button class="filter-date-btn" data-range="365" id="btn-date-365">This Year</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Actions & Info -->
+            <div class="sidebar-footer">
+                <div class="sync-info-container">
+                    <button class="refresh-action-btn" id="refresh-feed-btn" title="Sync with official feed">
+                        <svg class="refresh-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        <span>Sync Notes</span>
+                    </button>
+                    <div class="last-sync-time" id="last-sync-time">Last synced: Just now</div>
+                </div>
+                
+                <div class="theme-switch-row">
+                    <span class="theme-label">Theme Mode</span>
+                    <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle dark/light theme">
+                        <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                        <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Display Panel -->
+        <main class="main-content">
+            <!-- Top Dashboard Bar -->
+            <header class="dashboard-header">
+                <div class="header-info">
+                    <div class="header-breadcrumbs">
+                        <span>Google Cloud Dashboard</span> &gt; <span class="active">BigQuery Releases</span>
+                    </div>
+                    <div class="dashboard-title-row">
+                        <h2 class="dashboard-title" id="feed-title">BigQuery Release Notes</h2>
+                        <span class="badge-total-notes" id="summary-badge-count">0 items loaded</span>
+                    </div>
+                </div>
+                <div class="view-switcher">
+                    <button class="view-btn active" data-view="timeline" id="btn-view-timeline" title="Show flat list of release items">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                        <span>Timeline</span>
+                    </button>
+                    <button class="view-btn" data-view="grouped" id="btn-view-grouped" title="Group releases by date">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                        <span>Grouped</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Stats Panels -->
+            <section class="stats-overview" id="stats-overview">
+                <div class="stat-card">
+                    <div class="stat-icon-wrapper style-feature">
+                        <span class="stat-dot-inner"></span>
+                    </div>
+                    <div class="stat-details">
+                        <span class="stat-title">Features</span>
+                        <h3 class="stat-val" id="stat-count-feature">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-wrapper style-change">
+                        <span class="stat-dot-inner"></span>
+                    </div>
+                    <div class="stat-details">
+                        <span class="stat-title">Changes</span>
+                        <h3 class="stat-val" id="stat-count-change">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-wrapper style-announcement">
+                        <span class="stat-dot-inner"></span>
+                    </div>
+                    <div class="stat-details">
+                        <span class="stat-title">Announcements</span>
+                        <h3 class="stat-val" id="stat-count-announcement">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-wrapper style-breaking">
+                        <span class="stat-dot-inner"></span>
+                    </div>
+                    <div class="stat-details">
+                        <span class="stat-title">Breaking/Issues</span>
+                        <h3 class="stat-val" id="stat-count-critical">0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Active Filters Info Bar -->
+            <div class="active-filters-bar" id="active-filters-bar" style="display: none;">
+                <span class="active-filters-label">Active filters:</span>
+                <div class="active-filters-list" id="active-filters-list"></div>
+                <button class="clear-all-filters-btn" id="clear-all-filters-btn">Clear All</button>
+            </div>
+
+            <!-- Notes List Container -->
+            <div class="notes-feed-container">
+                <!-- Loading State (Skeleton loaders) -->
+                <div class="loading-state" id="loading-state">
+                    <div class="skeleton-card">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-line title"></div>
+                        <div class="skeleton-line body-1"></div>
+                        <div class="skeleton-line body-2"></div>
+                        <div class="skeleton-line body-3"></div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-line title"></div>
+                        <div class="skeleton-line body-1"></div>
+                        <div class="skeleton-line body-2"></div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-line title"></div>
+                        <div class="skeleton-line body-1"></div>
+                        <div class="skeleton-line body-2"></div>
+                        <div class="skeleton-line body-3"></div>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div class="error-state" id="error-state" style="display: none;">
+                    <div class="error-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <h3 class="error-title">Unable to load release notes</h3>
+                    <p class="error-msg" id="error-message-text">We had trouble fetching the latest feeds from Google Cloud. Please check your connection or try again.</p>
+                    <button class="retry-btn" id="error-retry-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        <span>Retry Connection</span>
+                    </button>
+                </div>
+
+                <!-- Empty State (No results) -->
+                <div class="empty-state" id="empty-state" style="display: none;">
+                    <div class="empty-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M8 11h6"/></svg>
+                    </div>
+                    <h3 class="empty-title">No release notes found</h3>
+                    <p class="empty-msg">No results matched your search term and filter criteria. Try adjusting your search keywords or clear your active filters.</p>
+                    <button class="clear-search-btn" id="empty-clear-btn">Reset Search & Filters</button>
+                </div>
+
+                <!-- Notes Content Target -->
+                <div class="notes-list" id="notes-list-target">
+                    <!-- Cards will be dynamically injected here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast-notification" id="toast-notification" role="alert" aria-live="polite">
+        <span class="toast-message" id="toast-message">Link copied to clipboard!</span>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
